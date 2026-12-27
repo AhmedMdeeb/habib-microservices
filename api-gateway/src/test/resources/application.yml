@@ -1,0 +1,9 @@
+# The tests run alone, without the other servers.
+spring:
+  cloud:
+    config:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false

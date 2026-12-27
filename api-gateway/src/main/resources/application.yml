@@ -1,0 +1,6 @@
+# All other settings come from the Configuration Server (api-gateway.yml and application.yml there).
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: configserver:http://${CONFIG_HOST:localhost}:8888

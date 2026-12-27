@@ -1,0 +1,123 @@
+# Start order, by health: databases and Configuration Server, Registry, the two services, Gateway.
+#
+# mem_limit                 without it, every Java process may take a quarter of the computer's memory
+# stop_grace_period         a service needs about 4 seconds to sign off from the registry
+# --performance-schema=OFF  the statistics of MySQL are not used here and need almost 300 MB
+name: habib-microservices
+
+services:
+
+  child-db:
+    container_name: child-db
+    image: mysql:8.4
+    command: --performance-schema=OFF
+    environment:
+      MYSQL_DATABASE: child_db
+      MYSQL_USER: child_user
+      MYSQL_PASSWORD: ${CHILD_DB_PASSWORD:-demo-child-password}       # demo value
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-demo-root-password}    # demo value
+    volumes:
+      - child-db-data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1 and not localhost: this address answers only after the first set-up is finished.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  session-db:
+    container_name: session-db
+    image: mysql:8.4
+    command: --performance-schema=OFF
+    environment:
+      MYSQL_DATABASE: session_db
+      MYSQL_USER: session_user
+      MYSQL_PASSWORD: ${SESSION_DB_PASSWORD:-demo-session-password}   # demo value
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-demo-root-password}    # demo value
+    volumes:
+      - session-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  config-server:
+    container_name: config-server
+    build: ./config-server
+    mem_limit: 512m
+    ports:
+      - 8888:8888
+    environment:
+      CONFIG_FOLDER: file:/config-repo
+    volumes:
+      # The settings are read from this folder, so a change needs no new build.
+      - ./config-server/src/main/resources/config-repo:/config-repo:ro
+
+  registry-server:
+    container_name: registry-server
+    build: ./registry-server
+    mem_limit: 512m
+    ports:
+      - 9090:9090
+    depends_on:
+      config-server:
+        condition: service_healthy
+
+  child-service:
+    container_name: child-service
+    build: ./child-service
+    mem_limit: 512m
+    stop_grace_period: 15s
+    ports:
+      - 9092:9092
+    environment:
+      CONFIG_HOST: config-server
+      REGISTRY_HOST: registry-server
+      DB_HOST: child-db
+      DB_PASSWORD: ${CHILD_DB_PASSWORD:-demo-child-password}          # demo value
+      TZ: Asia/Gaza
+    depends_on:
+      child-db:
+        condition: service_healthy
+      registry-server:
+        condition: service_healthy
+
+  session-service:
+    container_name: session-service
+    build: ./session-service
+    mem_limit: 512m
+    stop_grace_period: 15s
+    ports:
+      - 9093:9093
+    environment:
+      CONFIG_HOST: config-server
+      REGISTRY_HOST: registry-server
+      DB_HOST: session-db
+      DB_PASSWORD: ${SESSION_DB_PASSWORD:-demo-session-password}      # demo value
+      TZ: Asia/Gaza
+    depends_on:
+      session-db:
+        condition: service_healthy
+      registry-server:
+        condition: service_healthy
+
+  api-gateway:
+    container_name: api-gateway
+    build: ./api-gateway
+    mem_limit: 512m
+    stop_grace_period: 15s
+    ports:
+      - 9091:9091
+    environment:
+      CONFIG_HOST: config-server
+      REGISTRY_HOST: registry-server
+    depends_on:
+      child-service:
+        condition: service_healthy
+      session-service:
+        condition: service_healthy
+
+volumes:
+  child-db-data:
+  session-db-data:

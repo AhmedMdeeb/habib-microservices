@@ -1,0 +1,30 @@
+# Shared settings: every service that reads from the Configuration Server gets them.
+eureka:
+  client:
+    service-url:
+      defaultZone: http://${REGISTRY_HOST:localhost}:9090/eureka
+    # The default times are 30 to 90 seconds. Short times let the others see a stopped or restarted service quickly.
+    registry-fetch-interval-seconds: 5
+    # New settings must not take the service out of the registry for a moment.
+    refresh:
+      enable: false
+  instance:
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+    prefer-ip-address: true
+
+spring:
+  cloud:
+    loadbalancer:
+      cache:
+        enabled: false   # the registry client already keeps a local list
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, refresh

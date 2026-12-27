@@ -1,0 +1,36 @@
+server:
+  port: 9091
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000   # milliseconds
+          routes:
+            - id: child-service
+              uri: lb://child-service
+              predicates:
+                - Path=/children/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: childService
+                    fallbackUri: forward:/childservicefallback
+            - id: session-service
+              uri: lb://session-service
+              predicates:
+                - Path=/sessions/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: sessionService
+                    fallbackUri: forward:/sessionservicefallback
+
+# Longer than the time the Session Service waits for the Child Service (1 + 2 seconds).
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 8s

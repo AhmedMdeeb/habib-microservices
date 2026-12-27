@@ -1,0 +1,6 @@
+# All other settings come from the Configuration Server (child-service.yml and application.yml there).
+spring:
+  application:
+    name: child-service
+  config:
+    import: configserver:http://${CONFIG_HOST:localhost}:8888

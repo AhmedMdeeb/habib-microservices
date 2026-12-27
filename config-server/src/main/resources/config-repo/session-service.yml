@@ -1,0 +1,31 @@
+server:
+  port: 9093
+
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/session_db
+    username: session_user
+    password: ${DB_PASSWORD}
+
+# The longest planned session. The centre can change it here without a new build.
+habib:
+  session:
+    max-minutes: 25
+
+# When half of the last calls failed, the Child Service is not called for 10 seconds
+# and the fallback answers at once. After that, one trial call decides.
+resilience4j:
+  circuitbreaker:
+    instances:
+      childService:
+        sliding-window-size: 5
+        minimum-number-of-calls: 3
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, refresh, circuitbreakers

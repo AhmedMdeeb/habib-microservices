@@ -1,0 +1,6 @@
+# All other settings come from the Configuration Server (session-service.yml and application.yml there).
+spring:
+  application:
+    name: session-service
+  config:
+    import: configserver:http://${CONFIG_HOST:localhost}:8888

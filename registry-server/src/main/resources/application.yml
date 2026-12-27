@@ -1,0 +1,19 @@
+server:
+  port: 9090
+
+spring:
+  application:
+    name: registry-server
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # There is only one registry, so it does not register itself and has no other registry to ask.
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka
+  server:
+    # Default 30 seconds. With 3 seconds a new or stopped service is seen quickly.
+    response-cache-update-interval-ms: 3000
